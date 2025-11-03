@@ -16,8 +16,22 @@ import (
 var DB *gorm.DB
 
 func InitDB(cfg *config.Config) error {
-	dsn := fmt.Sprintf("host=%s user=%s password=%s dbname=%s port=%s sslmode=%s TimeZone=UTC",
-		cfg.DBHost, cfg.DBUser, cfg.DBPassword, cfg.DBName, cfg.DBPort, cfg.DBSSLMode)
+	var dsn string
+	
+	// Use DATABASE_URL if provided (e.g., from Render, Heroku, etc.)
+	// Otherwise, build DSN from individual components
+	if cfg.DatabaseURL != "" {
+		dsn = cfg.DatabaseURL
+		log.Println("Using DATABASE_URL for connection")
+	} else {
+		// Validate that all individual components are provided
+		if cfg.DBHost == "" || cfg.DBPort == "" || cfg.DBUser == "" || cfg.DBPassword == "" || cfg.DBName == "" {
+			return fmt.Errorf("database configuration incomplete: either DATABASE_URL or all of DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME must be provided")
+		}
+		dsn = fmt.Sprintf("host=%s user=%s password=%s dbname=%s port=%s sslmode=%s TimeZone=UTC",
+			cfg.DBHost, cfg.DBUser, cfg.DBPassword, cfg.DBName, cfg.DBPort, cfg.DBSSLMode)
+		log.Println("Using individual database components for connection")
+	}
 
 	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{
 		Logger: logger.Default.LogMode(logger.Info),

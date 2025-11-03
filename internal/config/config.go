@@ -9,12 +9,13 @@ import (
 
 type Config struct {
 	// Database configuration
-	DBHost     string
-	DBPort     string
-	DBUser     string
-	DBPassword string
-	DBName     string
-	DBSSLMode  string
+	DatabaseURL string // Direct database URL (takes precedence if provided)
+	DBHost      string
+	DBPort      string
+	DBUser      string
+	DBPassword  string
+	DBName      string
+	DBSSLMode   string
 
 	// JWT configuration
 	JWTSecret string
@@ -48,14 +49,19 @@ func LoadConfig() *Config {
 		log.Println("No .env file found, using environment variables")
 	}
 
+    // Check for DATABASE_URL first (common in cloud platforms like Render, Heroku, etc.)
+    databaseURL := getEnv("DATABASE_URL", "")
+    
     return &Config{
-        // Database (required)
-        DBHost:     getEnvOrFatal("DB_HOST"),
-        DBPort:     getEnvOrFatal("DB_PORT"),
-        DBUser:     getEnvOrFatal("DB_USER"),
-        DBPassword: getEnvOrFatal("DB_PASSWORD"),
-        DBName:     getEnvOrFatal("DB_NAME"),
-        DBSSLMode:  getEnv("DB_SSL_MODE", "disable"),
+        // Database configuration
+        // If DATABASE_URL is provided, use it directly; otherwise use individual components
+        DatabaseURL: databaseURL,
+        DBHost:      getEnv("DB_HOST", ""),
+        DBPort:      getEnv("DB_PORT", ""),
+        DBUser:      getEnv("DB_USER", ""),
+        DBPassword:  getEnv("DB_PASSWORD", ""),
+        DBName:      getEnv("DB_NAME", ""),
+        DBSSLMode:   getEnv("DB_SSL_MODE", "disable"),
 
         // JWT (required secret)
         JWTSecret: getEnvOrFatal("JWT_SECRET"),
